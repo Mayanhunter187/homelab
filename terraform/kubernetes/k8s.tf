@@ -44,8 +44,10 @@ resource "proxmox_virtual_environment_vm" "k8s" {
     trim    = true
   }
 
+  # System disk (holds etcd) on the NVMe pool since 2026-12-03; the SATA SSD
+  # was too slow for etcd while other VMs wrote to it.
   disk {
-    datastore_id = "local-zfs"
+    datastore_id = "nvme0"
     interface    = "scsi0"
     size         = 40
     iothread     = true
