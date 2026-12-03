@@ -13,7 +13,7 @@ k3s_api_vip: 172.16.250.10
 k3s_api_hostname: k8s.lunartech.cloud
 
 # kube-vip release
-kube_vip_version: v1.2.4
+kube_vip_version: v1.3.2
 
 # Leader election timings (seconds) for the controller manager, scheduler,
 # cloud controller and kube-vip. The defaults (15/10/2) let a disk stall of
