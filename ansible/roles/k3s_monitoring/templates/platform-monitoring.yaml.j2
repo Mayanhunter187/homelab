@@ -115,6 +115,10 @@ spec:
 
     grafana:
       defaultDashboardsTimezone: browser
+      # Removes the data source the old Alertmanager left behind (dropped 2026-12-03)
+      deleteDatasources:
+        - name: Alertmanager
+          orgId: 1
       # Its public address (through HAProxy, HTTPS); used for links in alerts
       grafana.ini:
         server:
