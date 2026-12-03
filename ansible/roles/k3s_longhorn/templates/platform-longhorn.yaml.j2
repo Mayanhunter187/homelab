@@ -20,6 +20,7 @@ spec:
     defaultSettings:
       defaultDataPath: {{ longhorn_data_path }}
       defaultReplicaCount: '{"v1":"{{ longhorn_replica_count }}","v2":"{{ longhorn_replica_count }}"}'
+      engineReplicaTimeout: '{"v1":"{{ longhorn_engine_replica_timeout }}","v2":"{{ longhorn_engine_replica_timeout }}"}'
       upgradeChecker: false
     # One of each CSI helper instead of three; a node reboot only delays
     # attaching for a minute while it moves

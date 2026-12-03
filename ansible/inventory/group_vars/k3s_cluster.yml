@@ -72,6 +72,7 @@ longhorn_disk_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
 longhorn_data_path: /var/lib/longhorn
 # Copies of each volume, each on a different node
 longhorn_replica_count: 2
+longhorn_engine_replica_timeout: 30
 
 # Garage: S3-compatible store for the Don'Ju bots' shared song cache, on Longhorn.
 # Its Secret ("garage") and the bots' key ("song-store") are app secrets below.
