@@ -32,7 +32,7 @@ metallb_chart_version: 0.16.2
 metallb_address_pool: 172.16.250.200-172.16.250.210
 
 # Traefik: the ingress controller, on the first MetalLB address
-traefik_chart_version: 42.4.3
+traefik_chart_version: 43.0.0
 traefik_lb_ip: 172.16.250.200
 
 # Argo CD: deploys apps to the cluster from git
