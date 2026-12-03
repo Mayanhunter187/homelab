@@ -317,3 +317,171 @@ groups:
           summary: '{{ $labels.chip }} {{ $labels.sensor }} on {{ $labels.instance }} is at {{ humanize $values.A.Value }} C'
           description: Sustained heat; check fans and airflow.
 
+  # pve01's UPS (CyberPower, USB). NUT on pve01 reads it; /usr/local/bin/nut-textfile
+  # writes nut_* metrics for node-exporter every 15 s (vault note pve01).
+  - orgId: 1
+    name: ups
+    folder: Homelab
+    interval: 30s
+    rules:
+      - uid: hl-ups-on-battery
+        title: UPS on battery (power cut)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max(nut_ups_status{flag="OB"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: critical}
+        annotations:
+          summary: pve01's UPS is running on battery
+          description: Wall power is out. NUT shuts pve01 (and every VM) down cleanly at 50% charge or 10 minutes runtime left.
+
+      - uid: hl-ups-battery-low
+        title: UPS battery low
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max(nut_battery_charge_percent)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [60]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: critical}
+        annotations:
+          summary: 'UPS battery at {{ humanize $values.A.Value }}%'
+          description: Below 50% NUT shuts pve01 down. Right after a power cut this also fires while the battery recharges.
+
+      - uid: hl-ups-replace-battery
+        title: UPS says replace battery
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max(nut_ups_status{flag="RB"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: The UPS reports its battery needs replacing
+          description: The battery failed the UPS's own check; runtime on a power cut will be short.
+
+      - uid: hl-ups-not-reporting
+        title: UPS not reporting
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 1 - max(nut_ups_up)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: NUT on pve01 can't read the UPS
+          description: Without it pve01 won't shut down cleanly on a power cut. Check the USB cable and `upsc cp1500` on pve01.
+
+      - uid: hl-ups-self-test-failed
+        title: UPS self-test failed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 1 - min(nut_ups_test_passed)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: The UPS's last self-test did not pass
+          description: Run `upsc cp1500 ups.test.result` on pve01; the battery may be weak.
+
+      - uid: hl-ups-overload
+        title: UPS load high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max(nut_ups_load_percent)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [80]}
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: 'UPS load at {{ humanize $values.A.Value }}%'
+          description: High load shortens battery runtime; above 100% the UPS can cut power.
