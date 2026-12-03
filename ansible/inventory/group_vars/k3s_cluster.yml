@@ -41,7 +41,7 @@ argocd_chart_version: 10.20.4
 argocd_admin_password_param: /homelab/argocd/admin-password
 
 # Monitoring: Prometheus, Alertmanager and Grafana (kube-prometheus-stack)
-monitoring_chart_version: 91.9.0
+monitoring_chart_version: 94.4.1
 monitoring_grafana_hostname: grafana.lunartech.cloud
 monitoring_prometheus_retention: 15d
 monitoring_prometheus_retention_size: 12GB
