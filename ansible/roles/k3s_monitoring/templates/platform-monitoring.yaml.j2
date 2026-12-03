@@ -66,6 +66,16 @@ spec:
     prometheus:
       prometheusSpec:
         scrapeInterval: 30s
+        # Hosts outside the cluster. fw0 lets only the k3s nodes reach these
+        # (alias k3s_nodes, rule on the Apps VLAN)
+        additionalScrapeConfigs:
+{% for t in monitoring_external_node_exporters %}
+          - job_name: node-{{ t.name }}
+            static_configs:
+              - targets: ['{{ t.address }}']
+                labels:
+                  instance: {{ t.name }}
+{% endfor %}
         retention: {{ monitoring_prometheus_retention }}
         retentionSize: {{ monitoring_prometheus_retention_size }}
         # Pick up ServiceMonitors, PodMonitors and rules from every namespace,

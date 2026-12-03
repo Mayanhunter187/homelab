@@ -47,6 +47,10 @@ monitoring_prometheus_retention: 15d
 monitoring_prometheus_retention_size: 12GB
 monitoring_prometheus_storage: 15Gi
 monitoring_prometheus_storage_class: longhorn
+# node-exporter on hosts outside the cluster (installed by hand, see vault note pve01)
+monitoring_external_node_exporters:
+  - name: pve01
+    address: 172.16.100.50:9100
 # Optional; while missing, Grafana generates its own password and alerts go nowhere
 monitoring_grafana_password_param: /homelab/monitoring/grafana-admin-password
 monitoring_discord_webhook_param: /homelab/monitoring/discord-webhook
