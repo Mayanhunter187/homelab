@@ -11,4 +11,6 @@ metadata:
 data:
   homelab-rules.yaml: |
 {{ lookup('ansible.builtin.file', 'grafana-alert-rules.yaml') | indent(4, true) }}
+  homelab-templates.yaml: |
+{{ lookup('ansible.builtin.file', 'grafana-notification-templates.yaml') | indent(4, true) }}
 

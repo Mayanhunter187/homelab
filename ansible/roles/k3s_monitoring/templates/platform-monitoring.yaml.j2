@@ -147,6 +147,10 @@ spec:
 
     grafana:
       defaultDashboardsTimezone: browser
+      # Its public address (through HAProxy, HTTPS); used for links in alerts
+      grafana.ini:
+        server:
+          root_url: https://{{ monitoring_grafana_hostname }}/
 {% if monitoring_grafana_password %}
       admin:
         existingSecret: grafana-admin

@@ -1,0 +1,19 @@
+# Grafana notification templates for the homelab, loaded like the alert rules
+# (ConfigMap grafana-alert-rules-homelab, label grafana_alert=1). The Discord
+# contact point (made in the web page) uses them in its Title and Message:
+#   Title:   {{ template "homelab.title" . }}
+#   Message: {{ template "homelab.message" . }}
+# They show only each alert's summary and description: no labels (which hold
+# internal addresses), no links, no silence URL.
+apiVersion: 1
+templates:
+  - orgId: 1
+    name: homelab
+    template: |
+      {{ define "homelab.title" }}{{ if eq .Status "firing" }}🔴 {{ .CommonLabels.alertname }}{{ if gt (len .Alerts.Firing) 1 }} ({{ len .Alerts.Firing }}){{ end }}{{ else }}🟢 Resolved: {{ .CommonLabels.alertname }}{{ end }}{{ end }}
+
+      {{ define "homelab.message" }}{{ range .Alerts.Firing }}**{{ .Annotations.summary }}**
+      {{ .Annotations.description }}
+      {{ end }}{{ range .Alerts.Resolved }}Resolved: {{ .Annotations.summary }}
+      {{ end }}{{ end }}
+
