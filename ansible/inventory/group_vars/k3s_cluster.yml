@@ -46,6 +46,7 @@ monitoring_grafana_hostname: grafana.lunartech.cloud
 monitoring_prometheus_retention: 15d
 monitoring_prometheus_retention_size: 12GB
 monitoring_prometheus_storage: 15Gi
+monitoring_prometheus_storage_class: longhorn
 # Optional; while missing, Grafana generates its own password and alerts go nowhere
 monitoring_grafana_password_param: /homelab/monitoring/grafana-admin-password
 monitoring_discord_webhook_param: /homelab/monitoring/discord-webhook
