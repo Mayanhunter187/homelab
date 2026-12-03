@@ -28,15 +28,15 @@ k3s_etcd_heartbeat_interval: 500
 k3s_etcd_election_timeout: 5000
 
 # MetalLB: hands out LoadBalancer IPs on the Apps VLAN
-metallb_chart_version: 0.16.1
+metallb_chart_version: 0.16.2
 metallb_address_pool: 172.16.250.200-172.16.250.210
 
 # Traefik: the ingress controller, on the first MetalLB address
-traefik_chart_version: 41.6.1
+traefik_chart_version: 42.4.3
 traefik_lb_ip: 172.16.250.200
 
 # Argo CD: deploys apps to the cluster from git
-argocd_chart_version: 10.9.6
+argocd_chart_version: 10.20.4
 # Admin password; left unchanged while the parameter is missing or shorter than 20 characters
 argocd_admin_password_param: /homelab/argocd/admin-password
 
@@ -53,7 +53,7 @@ monitoring_discord_webhook_param: /homelab/monitoring/discord-webhook
 # External Secrets: keeps the app Secrets below in sync with Parameter Store.
 # Its AWS credentials come from these parameters (IAM user homelab-external-secrets,
 # read-only on the app parameters). Until they exist, Ansible copies the Secrets once.
-external_secrets_chart_version: 2.12.0
+external_secrets_chart_version: 2.15.0
 external_secrets_access_key_param: /homelab/external-secrets/access-key-id
 external_secrets_secret_key_param: /homelab/external-secrets/secret-access-key
 external_secrets_refresh_interval: 1h
