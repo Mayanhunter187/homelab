@@ -155,6 +155,12 @@ spec:
         storageClassName: local-path
         size: 2Gi
       sidecar:
+        # Alert rules from ConfigMaps labelled grafana_alert=1 (this role's
+        # grafana-alert-rules.yaml); they show as provisioned, read-only
+        alerts:
+          enabled: true
+          label: grafana_alert
+          labelValue: "1"
         dashboards:
           # Load dashboard ConfigMaps (label grafana_dashboard=1) from any namespace,
           # so apps can ship their own

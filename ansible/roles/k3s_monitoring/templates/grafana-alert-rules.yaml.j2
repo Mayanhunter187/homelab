@@ -1,0 +1,14 @@
+# Managed by Ansible (k3s_monitoring role). k3s auto-applies this file.
+# The rules themselves are in roles/k3s_monitoring/files/grafana-alert-rules.yaml;
+# Grafana's sidecar loads ConfigMaps labelled grafana_alert=1.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alert-rules-homelab
+  namespace: monitoring
+  labels:
+    grafana_alert: "1"
+data:
+  homelab-rules.yaml: |
+{{ lookup('ansible.builtin.file', 'grafana-alert-rules.yaml') | indent(4, true) }}
+

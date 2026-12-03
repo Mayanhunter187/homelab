@@ -1,0 +1,319 @@
+# Grafana alert rules for the homelab, loaded by Grafana's sidecar from the
+# ConfigMap grafana-alert-rules-homelab (label grafana_alert=1). Rules from
+# here are locked in Grafana's web page: change them in this file.
+# They go to Grafana's default notification policy; its contact point
+# (Discord) is set in the web page, so the webhook never enters git.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: cluster
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: hl-etcd-fsync-slow
+        title: etcd disk writes slow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (instance) (histogram_quantile(0.99, sum by (instance, le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m]))))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: etcd writes to disk are slow on {{ $labels.instance }}
+          description: 99% of etcd WAL syncs take under {{ humanize $values.A.Value }}s (healthy is under 0.01 s). Above about 1 s k3s can lose leadership and restart. Usually the shared pve01 SSD is busy (SABnzbd, image pulls, upgrades).
+
+      - uid: hl-etcd-leader-changes
+        title: etcd leader keeps changing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (instance) (increase(etcd_server_leader_changes_seen_total[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [3]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: etcd changed leader {{ humanize $values.A.Value }} times in 15 minutes
+          description: Frequent elections mean etcd can't write fast enough; pods may restart and the API may blink.
+
+      - uid: hl-node-not-ready
+        title: k3s node not Ready
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 1 - max by (node) (kube_node_status_condition{condition="Ready",status="true"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: Node {{ $labels.node }} is not Ready
+          description: The node has been NotReady for 2 minutes. Check its VM on pve01 and `journalctl -u k3s` on it.
+
+      - uid: hl-apiserver-down
+        title: k3s API server down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: count(up{job="apiserver"} == 1) or vector(0)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [3]}
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: Only {{ humanize $values.A.Value }} of 3 API servers answer
+          description: One or more k3s servers stopped serving the API for 2 minutes.
+
+      - uid: hl-pod-restarting
+        title: Pod restarting repeatedly
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 1800, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[30m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [3]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ humanize $values.A.Value }} times in 30 minutes'
+          description: Check `kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} --previous`.
+
+      - uid: hl-target-down
+        title: Scrape target down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (job, instance) (1 - up)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Prometheus can't scrape {{ $labels.job }} on {{ $labels.instance }}
+          description: The target has not answered for 5 minutes, so its metrics (and alerts that use them) are missing.
+
+  - orgId: 1
+    name: storage
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: hl-disk-filling
+        title: Disk over 85% full
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (instance, mountpoint) (100 - 100 * node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs|fuse.*"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|ramfs|fuse.*"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [85]}
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ humanize $values.A.Value }}% full'
+          description: On the k3s nodes the system disk holds container images and local-path volumes; k3s starts removing images at 85%.
+
+      - uid: hl-volume-filling
+        title: Kubernetes volume over 85% full
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (namespace, persistentvolumeclaim) (100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [85]}
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ humanize $values.A.Value }}% full'
+          description: Grow the volume or clean it up before the app runs out of space.
+
+      - uid: hl-longhorn-volume-unhealthy
+        title: Longhorn volume degraded or faulted
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (volume, pvc, pvc_namespace, state) (longhorn_volume_robustness{state=~"degraded|faulted"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels: {severity: critical}
+        annotations:
+          summary: Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is {{ $labels.state }}
+          description: Degraded means a copy is missing or rebuilding; faulted means no usable copy. (Longhorn 1.13 reports one 0/1 series per state.) Check `kubectl -n longhorn-system get volumes.longhorn.io` and Longhorn's events for r/w timeouts.
+
+  - orgId: 1
+    name: pve01
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: hl-zfs-pool-unhealthy
+        title: ZFS pool not online
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (instance, zpool, state) (node_zfs_zpool_state{state!="online"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: {severity: critical}
+        annotations:
+          summary: ZFS pool {{ $labels.zpool }} is {{ $labels.state }}
+          description: Run `zpool status {{ $labels.zpool }}` on pve01. pool0 has no redundancy, so a failing disk there loses data.
+
+      - uid: hl-temperature-high
+        title: Temperature high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: max by (instance, chip, sensor) (node_hwmon_temp_celsius)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [85]}
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: '{{ $labels.chip }} {{ $labels.sensor }} on {{ $labels.instance }} is at {{ humanize $values.A.Value }} C'
+          description: Sustained heat; check fans and airflow.
+

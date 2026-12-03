@@ -25,6 +25,14 @@
     group: root
     mode: "0600"
 
+- name: Deploy the Grafana alert rules
+  ansible.builtin.template:
+    src: grafana-alert-rules.yaml.j2
+    dest: /var/lib/rancher/k3s/server/manifests/grafana-alert-rules.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
 - name: Wait for the monitoring resource types to exist
   ansible.builtin.command: k3s kubectl get crd servicemonitors.monitoring.coreos.com podmonitors.monitoring.coreos.com
   register: k3s_monitoring_crds
