@@ -17,9 +17,8 @@
         name: kured-notify
         namespace: kube-system
       type: Opaque
-      # data, not stringData: kubectl apply reports stringData as changed on every run
-      data:
-        url: "{{ ('discord://' ~ (kured_discord_webhook | split('/'))[-1] ~ '@' ~ (kured_discord_webhook | split('/'))[-2]) | b64encode }}"
+      stringData:
+        url: {{ ('discord://' ~ (kured_discord_webhook | split('/'))[-1] ~ '@' ~ (kured_discord_webhook | split('/'))[-2]) | to_json }}
   register: k3s_kured_secret
   changed_when: "'created' in k3s_kured_secret.stdout or 'configured' in k3s_kured_secret.stdout"
   no_log: true
