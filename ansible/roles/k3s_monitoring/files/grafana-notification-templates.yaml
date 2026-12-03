@@ -16,4 +16,3 @@ templates:
       {{ .Annotations.description }}
       {{ end }}{{ range .Alerts.Resolved }}Resolved: {{ .Annotations.summary }}
       {{ end }}{{ end }}
-

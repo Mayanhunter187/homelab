@@ -53,8 +53,10 @@ monitoring_prometheus_storage_class: longhorn
 monitoring_external_node_exporters:
   - name: pve01
     address: 172.16.100.50:9100
-# Optional; while missing, Grafana generates its own password and alerts go nowhere
+# Optional; while missing, Grafana generates its own password
 monitoring_grafana_password_param: /homelab/monitoring/grafana-admin-password
+# Discord webhook kured posts reboot notices to (optional; Grafana alerts use
+# their own contact point, set in the Grafana web page)
 monitoring_discord_webhook_param: /homelab/monitoring/discord-webhook
 
 # External Secrets: keeps the app Secrets below in sync with Parameter Store.

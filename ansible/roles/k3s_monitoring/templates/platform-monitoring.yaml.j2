@@ -107,51 +107,11 @@ spec:
                 requests:
                   storage: {{ monitoring_prometheus_storage }}
 
+    # Alerts go from Grafana to Discord (rule files in this role), so the
+    # chart's Alertmanager isn't needed. Prometheus still evaluates the
+    # chart's own rules; Grafana can show them.
     alertmanager:
-      alertmanagerSpec:
-        resources:
-          requests:
-            cpu: 10m
-            memory: 64Mi
-          limits:
-            memory: 256Mi
-{% if monitoring_discord_webhook %}
-        # Mounted at /etc/alertmanager/secrets/alertmanager-discord/
-        secrets:
-          - alertmanager-discord
-{% endif %}
-      config:
-        route:
-          group_by: [namespace, alertname]
-          group_wait: 30s
-          group_interval: 5m
-          repeat_interval: 12h
-          receiver: "{{ 'discord' if monitoring_discord_webhook else 'null' }}"
-          routes:
-            - receiver: "null"
-              matchers:
-                - alertname =~ "Watchdog|InfoInhibitor"
-            - receiver: "null"
-              matchers:
-                - severity = "info"
-        inhibit_rules:
-          - source_matchers: ['severity = critical']
-            target_matchers: ['severity =~ warning|info']
-            equal: [namespace, alertname]
-          - source_matchers: ['severity = warning']
-            target_matchers: ['severity = info']
-            equal: [namespace, alertname]
-          - source_matchers: ['alertname = InfoInhibitor']
-            target_matchers: ['severity = info']
-            equal: [namespace]
-        receivers:
-          - name: "null"
-{% if monitoring_discord_webhook %}
-          - name: discord
-            discord_configs:
-              - webhook_url_file: /etc/alertmanager/secrets/alertmanager-discord/url
-                send_resolved: true
-{% endif %}
+      enabled: false
 
     grafana:
       defaultDashboardsTimezone: browser
@@ -183,6 +143,10 @@ spec:
           enabled: true
           label: grafana_alert
           labelValue: "1"
+        # No Alertmanager any more, so no Alertmanager data source either
+        datasources:
+          alertmanager:
+            enabled: false
         dashboards:
           # Load dashboard ConfigMaps (label grafana_dashboard=1) from any namespace,
           # so apps can ship their own

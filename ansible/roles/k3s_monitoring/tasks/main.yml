@@ -4,9 +4,6 @@
     monitoring_grafana_password: >-
       {{ lookup('amazon.aws.ssm_parameter', monitoring_grafana_password_param,
          on_missing='skip', on_denied='warn') | default('', true) }}
-    monitoring_discord_webhook: >-
-      {{ lookup('amazon.aws.ssm_parameter', monitoring_discord_webhook_param,
-         on_missing='skip', on_denied='warn') | default('', true) }}
   no_log: true
 
 - name: Create the monitoring Secrets
@@ -70,10 +67,3 @@
   changed_when: false
   no_log: true
   when: monitoring_grafana_password | length > 0
-
-- name: Report when alerts have nowhere to go
-  ansible.builtin.debug:
-    msg: >-
-      {{ monitoring_discord_webhook_param }} is not set, so Alertmanager has no
-      receiver. Add a Discord webhook URL there and rerun to get alerts.
-  when: not monitoring_discord_webhook

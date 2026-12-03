@@ -30,7 +30,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0.5]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 5m
         labels: {severity: warning}
         annotations:
@@ -57,7 +57,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [3]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: warning}
         annotations:
@@ -84,7 +84,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 2m
         labels: {severity: critical}
         annotations:
@@ -111,7 +111,7 @@ groups:
               conditions:
                 - evaluator: {type: lt, params: [3]}
         noDataState: Alerting
-        execErrState: Alerting
+        execErrState: KeepLast
         for: 2m
         labels: {severity: critical}
         annotations:
@@ -128,7 +128,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[30m]))
+              expr: round(sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[30m])))
           - refId: C
             datasourceUid: __expr__
             model:
@@ -138,7 +138,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [3]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: warning}
         annotations:
@@ -165,7 +165,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 5m
         labels: {severity: warning}
         annotations:
@@ -197,7 +197,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [85]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 10m
         labels: {severity: warning}
         annotations:
@@ -224,7 +224,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [85]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 10m
         labels: {severity: warning}
         annotations:
@@ -251,7 +251,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 10m
         labels: {severity: critical}
         annotations:
@@ -283,7 +283,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: critical}
         annotations:
@@ -310,7 +310,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [85]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 10m
         labels: {severity: warning}
         annotations:
@@ -344,7 +344,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: critical}
         annotations:
@@ -371,7 +371,7 @@ groups:
               conditions:
                 - evaluator: {type: lt, params: [60]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: critical}
         annotations:
@@ -398,7 +398,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: warning}
         annotations:
@@ -425,7 +425,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 2m
         labels: {severity: warning}
         annotations:
@@ -452,7 +452,7 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [0]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 0s
         labels: {severity: warning}
         annotations:
@@ -479,9 +479,124 @@ groups:
               conditions:
                 - evaluator: {type: gt, params: [80]}
         noDataState: OK
-        execErrState: Error
+        execErrState: KeepLast
         for: 5m
         labels: {severity: warning}
         annotations:
           summary: 'UPS load at {{ humanize $values.A.Value }}%'
           description: High load shortens battery runtime; above 100% the UPS can cut power.
+
+  # The Don'Ju bot (main, namespace don-ju). Same checks as the bot repo's
+  # PrometheusRule discord-music-bot, which only Alertmanager used to deliver.
+  - orgId: 1
+    name: don-ju
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: hl-donju-no-leader
+        title: Don'Ju not connected
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(donju_leader{namespace="don-ju"}) or vector(0)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+        noDataState: Alerting
+        execErrState: KeepLast
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: No Don'Ju replica is connected to Discord
+          description: Neither bot pod holds the leader lease, so the bot is offline in Discord. Check `kubectl -n don-ju get pods` and their logs.
+
+      - uid: hl-donju-disconnected
+        title: Don'Ju lost Discord
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '(sum(donju_leader{namespace="don-ju"}) >= bool 1) * (sum(donju_discord_connected{namespace="don-ju"}) < bool 1)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: KeepLast
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: Don'Ju's leader has lost its Discord connection
+          description: A pod holds the lease but is not connected to Discord's gateway for 5 minutes.
+
+      - uid: hl-donju-youtube-failing
+        title: Don'Ju YouTube downloads failing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '(sum(rate(donju_ytdl_calls_total{namespace="don-ju",result="error"}[15m])) / sum(rate(donju_ytdl_calls_total{namespace="don-ju"}[15m])) > bool 0.5) * (sum(increase(donju_ytdl_calls_total{namespace="don-ju"}[15m])) >= bool 4)'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+        noDataState: OK
+        execErrState: KeepLast
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: Most of Don'Ju's yt-dlp calls are failing
+          description: Over half the YouTube lookups failed for 15 minutes; yt-dlp may need an update or YouTube is blocking it.
+
+      - uid: hl-donju-state-not-saving
+        title: Don'Ju can't save its queue
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(increase(donju_state_save_errors_total{namespace="don-ju"}[15m]))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [5]}
+        noDataState: OK
+        execErrState: KeepLast
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: Don'Ju can't save its queue
+          description: More than 5 save errors in 15 minutes; check the bot's storage and logs.
