@@ -64,7 +64,15 @@ spec:
             regex: '(apiserver_request_body_size_bytes|apiserver_response_sizes|apiserver_watch_cache_read_wait_seconds|apiserver_watch_events_sizes|apiserver_watch_list_duration_seconds|etcd_request_duration_seconds)_bucket'
 
     prometheus:
+      # Web page through HAProxy (HTTPS) and Traefik; it has no login, so it
+      # is internal only (HAProxy https_internal)
+      ingress:
+        enabled: true
+        ingressClassName: platform-traefik
+        hosts:
+          - {{ monitoring_prometheus_hostname }}
       prometheusSpec:
+        externalUrl: https://{{ monitoring_prometheus_hostname }}/
         scrapeInterval: 30s
         # Hosts outside the cluster. fw0 lets only the k3s nodes reach these
         # (alias k3s_nodes, rule on the Apps VLAN)

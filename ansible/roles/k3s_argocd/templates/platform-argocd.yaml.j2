@@ -20,8 +20,16 @@ spec:
         enabled: true
         serviceMonitor:
           enabled: true
-{% if argocd_admin_password %}
+    # Web page through HAProxy (HTTPS ends there) and Traefik
+    server:
+      ingress:
+        enabled: true
+        ingressClassName: platform-traefik
+        hostname: {{ argocd_hostname }}
     configs:
+      params:
+        server.insecure: true
+{% if argocd_admin_password %}
       secret:
         argocdServerAdminPassword: "{{ argocd_admin_password | password_hash('bcrypt', salt=(argocd_admin_password | hash('sha256'))[:22]) }}"
 {% endif %}

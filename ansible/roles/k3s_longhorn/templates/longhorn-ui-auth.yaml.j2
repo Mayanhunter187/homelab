@@ -1,0 +1,12 @@
+# Managed by Ansible (k3s_longhorn role). k3s auto-applies this file.
+# Traefik asks for a username and password before Longhorn's web page. The
+# users live in Secret longhorn-ui-auth (key "users", htpasswd lines), made by
+# ~/setup/longhorn_ui_password.sh on taskmaster, never in git.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: longhorn-ui-auth
+  namespace: longhorn-system
+spec:
+  basicAuth:
+    secret: longhorn-ui-auth

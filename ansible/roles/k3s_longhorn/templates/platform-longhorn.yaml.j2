@@ -31,6 +31,18 @@ spec:
       snapshotterReplicaCount: 1
     longhornUI:
       replicas: 1
+    # Web page through HAProxy (HTTPS) and Traefik. Longhorn's UI has no login
+    # of its own and can delete volumes, so Traefik asks for a password first
+    # (Middleware longhorn-ui-auth; its Secret is made by
+    # ~/setup/longhorn_ui_password.sh on taskmaster). Without the Secret the
+    # page stays closed.
+    ingress:
+      enabled: true
+      ingressClassName: platform-traefik
+      host: {{ longhorn_hostname }}
+      tls: false
+      annotations:
+        traefik.ingress.kubernetes.io/router.middlewares: longhorn-system-longhorn-ui-auth@kubernetescrd
     # Let Prometheus scrape Longhorn (volume health, replica state)
     metrics:
       serviceMonitor:

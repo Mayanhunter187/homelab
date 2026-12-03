@@ -55,6 +55,15 @@
     mode: "0600"
   when: inventory_hostname == groups['k3s_servers'][0]
 
+- name: Deploy the password check for Longhorn's web page
+  ansible.builtin.template:
+    src: longhorn-ui-auth.yaml.j2
+    dest: /var/lib/rancher/k3s/server/manifests/longhorn-ui-auth.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname == groups['k3s_servers'][0]
+
 - name: Wait for Longhorn to be ready
   ansible.builtin.command: >-
     k3s kubectl -n longhorn-system rollout status daemonset/longhorn-manager --timeout=30s

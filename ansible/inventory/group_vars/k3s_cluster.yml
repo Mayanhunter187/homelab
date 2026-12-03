@@ -37,12 +37,14 @@ traefik_lb_ip: 172.16.250.200
 
 # Argo CD: deploys apps to the cluster from git
 argocd_chart_version: 10.20.4
+argocd_hostname: argocd.lunartech.cloud
 # Admin password; left unchanged while the parameter is missing or shorter than 20 characters
 argocd_admin_password_param: /homelab/argocd/admin-password
 
 # Monitoring: Prometheus, Alertmanager and Grafana (kube-prometheus-stack)
 monitoring_chart_version: 94.4.1
 monitoring_grafana_hostname: grafana.lunartech.cloud
+monitoring_prometheus_hostname: prometheus.lunartech.cloud
 monitoring_prometheus_retention: 15d
 monitoring_prometheus_retention_size: 12GB
 monitoring_prometheus_storage: 15Gi
@@ -72,6 +74,7 @@ kured_end_time: "06:00"
 # Longhorn: replicated volumes on each node's second disk (scsi1), which comes
 # from the k8s-bulk storage on pve01's HDD pool (pool0), not the system SSD
 longhorn_chart_version: 1.13.0
+longhorn_hostname: longhorn.lunartech.cloud
 longhorn_disk_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
 longhorn_data_path: /var/lib/longhorn
 # Copies of each volume, each on a different node
