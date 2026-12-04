@@ -65,6 +65,17 @@ resource "proxmox_virtual_environment_vm" "k8s" {
     discard      = "on"
     backup       = false
   }
+  # Longhorn's fast disk, on the NVMe pool, for volumes that need quick writes
+  # (Prometheus). Storage class longhorn-nvme picks it by its tag "nvme".
+  disk {
+    datastore_id = "nvme0"
+    interface    = "scsi2"
+    size         = 80
+    iothread     = true
+    discard      = "on"
+    ssd          = true
+    backup       = false
+  }
 
   network_device {
     bridge  = "vmbr0"

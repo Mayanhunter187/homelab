@@ -17,6 +17,10 @@ spec:
       defaultClass: false
       defaultClassReplicaCount: {{ longhorn_replica_count }}
       reclaimPolicy: Retain
+      # Only disks tagged "hdd"; longhorn-nvme (its own file) uses "nvme"
+      defaultDiskSelector:
+        enable: true
+        selector: hdd
     defaultSettings:
       defaultDataPath: {{ longhorn_data_path }}
       defaultReplicaCount: '{"v1":"{{ longhorn_replica_count }}","v2":"{{ longhorn_replica_count }}"}'

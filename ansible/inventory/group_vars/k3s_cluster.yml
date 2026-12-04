@@ -48,7 +48,7 @@ monitoring_prometheus_hostname: prometheus.lunartech.cloud
 monitoring_prometheus_retention: 15d
 monitoring_prometheus_retention_size: 12GB
 monitoring_prometheus_storage: 15Gi
-monitoring_prometheus_storage_class: longhorn
+monitoring_prometheus_storage_class: longhorn-nvme
 # node-exporter on hosts outside the cluster (installed by hand, see vault note pve01)
 monitoring_external_node_exporters:
   - name: pve01
@@ -79,15 +79,22 @@ longhorn_chart_version: 1.13.0
 longhorn_hostname: longhorn.lunartech.cloud
 longhorn_disk_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
 longhorn_data_path: /var/lib/longhorn
+# Each node's fast disk (scsi2, on pve01's NVMe pool), tagged "nvme" in Longhorn and
+# used only by storage class longhorn-nvme. The HDD disks are tagged "hdd".
+longhorn_nvme_disk_device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi2
+longhorn_nvme_data_path: /var/lib/longhorn-nvme
 # Copies of each volume, each on a different node
 longhorn_replica_count: 2
 longhorn_engine_replica_timeout: 30
 
-# Garage: S3-compatible store for the Don'Ju bots' shared song cache, on Longhorn.
+# Garage: S3-compatible store for the Don'Ju bots' shared song cache, on Longhorn (NVMe).
 # Its Secret ("garage") and the bots' key ("song-store") are app secrets below.
 garage_image: dxflrs/garage:v2.4.1
 garage_bucket: don-ju-songs
 garage_volume_size: 30Gi
+# On the NVMe disks since 2026-12-03. Changing it later needs the StatefulSet
+# deleted with --cascade=orphan first (its volume template can't be edited).
+garage_storage_class: longhorn-nvme
 garage_bucket_quota: 25GiB
 
 # App secrets: Kubernetes Secrets filled from Parameter Store.

@@ -1,6 +1,7 @@
 ---
 # Every node: Longhorn attaches volumes over iSCSI and keeps its data on the
-# node's second disk (scsi1, on the HDD pool), not on the system SSD
+# node's second disk (scsi1, on the HDD pool), not on the system disk, plus a
+# fast third disk (scsi2, on the NVMe pool) for storage class longhorn-nvme
 - name: Install the iSCSI initiator
   ansible.builtin.apt:
     name: open-iscsi
@@ -43,6 +44,20 @@
     fstype: ext4
     opts: defaults,noatime,nofail
     state: mounted
+- name: Format the Longhorn NVMe disk
+  community.general.filesystem:
+    dev: "{{ longhorn_nvme_disk_device }}"
+    fstype: ext4
+    opts: -L longhorn-nvme
+    # Grows the filesystem when the disk is made bigger in Terraform
+    resizefs: true
+- name: Mount the Longhorn NVMe disk
+  ansible.posix.mount:
+    path: "{{ longhorn_nvme_data_path }}"
+    src: LABEL=longhorn-nvme
+    fstype: ext4
+    opts: defaults,noatime,discard,nofail
+    state: mounted
 
 # The chart goes on after every node has its disk mounted, so Longhorn's
 # default disk lands on the HDD
@@ -73,3 +88,59 @@
   delay: 15
   changed_when: false
   when: inventory_hostname == groups['k3s_servers'][0]
+- name: Deploy the longhorn-nvme StorageClass
+  ansible.builtin.template:
+    src: longhorn-nvme-storageclass.yaml.j2
+    dest: /var/lib/rancher/k3s/server/manifests/longhorn-nvme-storageclass.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname == groups['k3s_servers'][0]
+# Longhorn only sets up its default (HDD) disk by itself. Tag it "hdd" and add
+# the NVMe disk tagged "nvme", so each storage class keeps to its own disks.
+# Runs after every node has both disks mounted (this play runs on all nodes
+# at once), so Longhorn never writes its disk marker under an empty mount point.
+- name: Read this node's Longhorn disks
+  ansible.builtin.command: >-
+    k3s kubectl -n longhorn-system get nodes.longhorn.io {{ inventory_hostname }} -o json
+  register: k3s_longhorn_node
+  # On a new cluster Longhorn adds the node and its default disk a little
+  # after it starts, so wait for the HDD disk to show up
+  until: >-
+    k3s_longhorn_node.rc == 0 and
+    ((k3s_longhorn_node.stdout | from_json).spec.disks | default({}) | dict2items
+     | selectattr('value.path', 'equalto', longhorn_data_path) | list | length) == 1
+  retries: 20
+  delay: 15
+  changed_when: false
+  check_mode: false
+  delegate_to: "{{ groups['k3s_servers'][0] }}"
+- name: Tag the HDD disk and add the NVMe disk in Longhorn
+  vars:
+    k3s_longhorn_disks: "{{ (k3s_longhorn_node.stdout | from_json).spec.disks }}"
+    k3s_longhorn_hdd_name: >-
+      {{ k3s_longhorn_disks | dict2items
+         | selectattr('value.path', 'equalto', longhorn_data_path)
+         | map(attribute='key') | first }}
+    k3s_longhorn_patch:
+      spec:
+        disks: "{{ {k3s_longhorn_hdd_name: {'tags': ['hdd']},
+                   'nvme': {'path': longhorn_nvme_data_path, 'allowScheduling': true,
+                            'diskType': 'filesystem', 'storageReserved': 0,
+                            'tags': ['nvme']}} }}"
+  ansible.builtin.command:
+    argv:
+      - k3s
+      - kubectl
+      - -n
+      - longhorn-system
+      - patch
+      - nodes.longhorn.io
+      - "{{ inventory_hostname }}"
+      - --type
+      - merge
+      - -p
+      - "{{ k3s_longhorn_patch | to_json }}"
+  register: k3s_longhorn_patched
+  changed_when: "'(no change)' not in k3s_longhorn_patched.stdout"
+  delegate_to: "{{ groups['k3s_servers'][0] }}"

@@ -1,0 +1,19 @@
+# Managed by Ansible (k3s_longhorn role). k3s auto-applies this file.
+# Longhorn volumes on each node's NVMe disk (tag "nvme"), for volumes that need
+# quick writes, like Prometheus. Same settings as the "longhorn" class otherwise.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-nvme
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "{{ longhorn_replica_count }}"
+  staleReplicaTimeout: "30"
+  fsType: ext4
+  dataEngine: v1
+  dataLocality: disabled
+  disableRevisionCounter: "true"
+  diskSelector: nvme
