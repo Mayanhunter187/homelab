@@ -26,11 +26,13 @@ spec:
       defaultReplicaCount: '{"v1":"{{ longhorn_replica_count }}","v2":"{{ longhorn_replica_count }}"}'
       engineReplicaTimeout: '{"v1":"{{ longhorn_engine_replica_timeout }}","v2":"{{ longhorn_engine_replica_timeout }}"}'
       upgradeChecker: false
-    # One of each CSI helper instead of three; a node reboot only delays
-    # attaching for a minute while it moves
+    # Two attachers and provisioners: Longhorn 1.13 gives each a
+    # PodDisruptionBudget (minAvailable 1), so with only one copy kured can
+    # never drain that node. One each of the other helpers; a node reboot only
+    # delays resizing or snapshots for a minute while they move
     csi:
-      attacherReplicaCount: 1
-      provisionerReplicaCount: 1
+      attacherReplicaCount: 2
+      provisionerReplicaCount: 2
       resizerReplicaCount: 1
       snapshotterReplicaCount: 1
     longhornUI:
