@@ -16,7 +16,8 @@ k3s_api_hostname: k8s.lunartech.cloud
 kube_vip_version: v1.3.2
 
 # Leader election timings (seconds) for the controller manager, scheduler,
-# cloud controller and kube-vip. The defaults (15/10/2) let a disk stall of
+# cloud controller, k3s's own controllers and kube-vip. The defaults (15/10/2,
+# and 45/30/2 for k3s's own) let a disk stall of
 # 10s+ make k3s exit; these ride out ~40s and renew 5x less often.
 k3s_leader_elect_lease_duration: 60
 k3s_leader_elect_renew_deadline: 40
@@ -86,6 +87,8 @@ longhorn_nvme_data_path: /var/lib/longhorn-nvme
 # Copies of each volume, each on a different node
 longhorn_replica_count: 2
 longhorn_engine_replica_timeout: 30
+# Volume copies rebuilt at the same time per node (chart default 5)
+longhorn_concurrent_rebuilds: 1
 
 # Garage: S3-compatible store for the Don'Ju bots' shared song cache, on Longhorn (NVMe).
 # Its Secret ("garage") and the bots' key ("song-store") are app secrets below.

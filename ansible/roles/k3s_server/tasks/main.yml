@@ -30,6 +30,15 @@
     mode: "0600"
   notify: Restart k3s
 
+- name: Write the k3s service environment (leases of k3s's own controllers)
+  ansible.builtin.template:
+    src: k3s.env.j2
+    dest: /etc/default/k3s
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart k3s
+
 - name: Create the k3s auto-deploy manifests directory
   ansible.builtin.file:
     path: /var/lib/rancher/k3s/server/manifests

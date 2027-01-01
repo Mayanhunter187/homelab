@@ -25,6 +25,10 @@ resource "proxmox_virtual_environment_vm" "k8s" {
   scsi_hardware = "virtio-scsi-single"
   on_boot       = true
 
+  # Never reboot the nodes as part of an apply: it would take all three etcd
+  # members down together. Restart them one at a time instead.
+  reboot_after_update = false
+
   clone {
     vm_id = 9000
     full  = true
@@ -67,6 +71,9 @@ resource "proxmox_virtual_environment_vm" "k8s" {
   }
   # Longhorn's fast disk, on the NVMe pool, for volumes that need quick writes
   # (Prometheus). Storage class longhorn-nvme picks it by its tag "nvme".
+  # Capped (MB/s) because it shares one NVMe with etcd: after a node reboot
+  # Longhorn resyncs its copies, and at full speed that stalled etcd's writes
+  # for 8s+ and made k3s exit.
   disk {
     datastore_id = "nvme0"
     interface    = "scsi2"
@@ -75,6 +82,11 @@ resource "proxmox_virtual_environment_vm" "k8s" {
     discard      = "on"
     ssd          = true
     backup       = false
+
+    speed {
+      read  = 50
+      write = 30
+    }
   }
 
   network_device {
