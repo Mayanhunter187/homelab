@@ -138,6 +138,19 @@ k3s_app_secrets:
     data:
       access-key-id: /homelab/garage/song-store-access-key-id
       secret-access-key: /homelab/garage/song-store-secret-key
+  # The AI server the bots ask about requests they don't understand (optional for them)
+  - name: ai-server
+    namespace: don-ju
+    data:
+      AI_URL: /homelab/don-ju/ai-url
+      AI_MODEL: /homelab/don-ju/ai-model
+      AI_KEY: /homelab/don-ju/ai-key
+  - name: ai-server
+    namespace: don-ju-test
+    data:
+      AI_URL: /homelab/don-ju/ai-url
+      AI_MODEL: /homelab/don-ju/ai-model
+      AI_KEY: /homelab/don-ju/ai-key
 
 # Apps Argo CD deploys: each entry is a git folder kept applied to a namespace,
 # in an Argo CD project of the same name that can only reach that namespace.
